@@ -1,0 +1,44 @@
+{
+  "name": "nostr-hdi",
+  "version": "0.1.0",
+  "description": "Hierarchical Deterministic Identity implementation for Nostr (NIP-HDI)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run tests/",
+    "test:all": "vitest",
+    "test:watch": "vitest watch",
+    "dev": "tsx watch src/index.ts",
+    "example:setup": "tsx examples/setup-identity.ts",
+    "example:rotate": "tsx examples/rotate-key.ts",
+    "example:verify": "tsx examples/verify-identity.ts",
+    "demo": "tsx demo.ts",
+    "demo:visual": "node serve-demo.js"
+  },
+  "keywords": [
+    "nostr",
+    "hierarchical",
+    "deterministic",
+    "identity",
+    "bip32",
+    "bip39",
+    "nip-hdi"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@noble/hashes": "^1.3.3",
+    "@noble/secp256k1": "^2.0.0",
+    "@scure/bip32": "^1.3.3",
+    "@scure/bip39": "^1.2.2",
+    "nostr-tools": "^2.1.8",
+    "websocket-polyfill": "^0.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsx": "^4.6.2",
+    "typescript": "^5.3.3",
+    "vitest": "^1.1.0"
+  }
+}

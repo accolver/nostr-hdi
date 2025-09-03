@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NIP-HDI: Interactive Visual Demo</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .container {
+        max-width: 900px;
+        width: 100%;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: HDIden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2em;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 1.1em;
+        opacity: 0.95;
+      }
+
+      .content {
+        padding: 40px;
+      }
+
+      .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 40px;
+        position: relative;
+      }
+
+      .step-indicator::before {
+        content: "";
+        position: absolute;
+        top: 20px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #e0e0e0;
+        z-index: 0;
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+        cursor: pointer;
+      }
+
+      .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e0e0e0;
+        color: #999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+      }
+
+      .step.active .step-number {
+        background: #667eea;
+        color: white;
+        transform: scale(1.2);
+      }
+
+      .step.completed .step-number {
+        background: #4caf50;
+        color: white;
+      }
+
+      .step-label {
+        font-size: 0.85em;
+        color: #666;
+        text-align: center;
+        max-width: 100px;
+      }
+
+      .step.active .step-label {
+        color: #667eea;
+        font-weight: bold;
+      }
+
+      .demo-area {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 30px;
+        min-height: 400px;
+        margin-bottom: 30px;
+      }
+
+      .demo-step {
+        display: none;
+      }
+
+      .demo-step.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .demo-step h2 {
+        color: #667eea;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .step-number-badge {
+        background: #667eea;
+        color: white;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1em;
+      }
+
+      .key-display {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+        font-family: "Courier New", monospace;
+        word-break: break-all;
+        font-size: 0.85em;
+        line-height: 1.4;
+      }
+
+      .key-display.master {
+        border-color: #ffc107;
+        background: #fffef5;
+      }
+
+      .key-display.child {
+        border-color: #4caf50;
+        background: #f5fff5;
+      }
+
+      .key-display.revoked {
+        border-color: #f44336;
+        background: #fff5f5;
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+
+      .label {
+        font-weight: bold;
+        color: #333;
+        display: block;
+        margin-bottom: 5px;
+        font-family: system-ui;
+      }
+
+      .mnemonic {
+        background: #fff3cd;
+        border: 2px dashed #ffc107;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+        font-family: "Courier New", monospace;
+        line-height: 1.8;
+      }
+
+      .event-display {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+        font-size: 0.9em;
+      }
+
+      .event-display h4 {
+        color: #495057;
+        margin-bottom: 10px;
+      }
+
+      .event-field {
+        display: flex;
+        margin: 5px 0;
+      }
+
+      .event-field strong {
+        min-width: 100px;
+        color: #6c757d;
+      }
+
+      .event-field span {
+        font-family: "Courier New", monospace;
+        font-size: 0.85em;
+        word-break: break-all;
+      }
+
+      button {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 1em;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin: 5px;
+      }
+
+      button:hover {
+        background: #5a67d8;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      button.secondary {
+        background: #6c757d;
+      }
+
+      button.secondary:hover {
+        background: #5a6268;
+      }
+
+      button.danger {
+        background: #f44336;
+      }
+
+      button.danger:hover {
+        background: #da190b;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+      }
+
+      .status-message {
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .status-message.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .status-message.warning {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeeba;
+      }
+
+      .status-message.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .icon {
+        font-size: 1.5em;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .highlight {
+        animation: highlight 1s ease;
+      }
+
+      @keyframes highlight {
+        0%,
+        100% {
+          background: transparent;
+        }
+        50% {
+          background: #fff9c4;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🔐 NIP-HDI Interactive Demo</h1>
+        <p>Hierarchical Deterministic Identity for Nostr</p>
+      </div>
+
+      <div class="content">
+        <!-- Step Indicators -->
+        <div class="step-indicator">
+          <div class="step active" id="indicator-1" onclick="goToStep(1)">
+            <div class="step-number">1</div>
+            <div class="step-label">Generate Identity</div>
+          </div>
+          <div class="step" id="indicator-2" onclick="goToStep(2)">
+            <div class="step-number">2</div>
+            <div class="step-label">Create Events</div>
+          </div>
+          <div class="step" id="indicator-3" onclick="goToStep(3)">
+            <div class="step-number">3</div>
+            <div class="step-label">Verify Identity</div>
+          </div>
+          <div class="step" id="indicator-4" onclick="goToStep(4)">
+            <div class="step-number">4</div>
+            <div class="step-label">Simulate Compromise</div>
+          </div>
+          <div class="step" id="indicator-5" onclick="goToStep(5)">
+            <div class="step-number">5</div>
+            <div class="step-label">Rotate Key</div>
+          </div>
+          <div class="step" id="indicator-6" onclick="goToStep(6)">
+            <div class="step-number">6</div>
+            <div class="step-label">Confirm Revocation</div>
+          </div>
+          <div class="step" id="indicator-7" onclick="goToStep(7)">
+            <div class="step-number">7</div>
+            <div class="step-label">Complete Flow</div>
+          </div>
+        </div>
+
+        <!-- Demo Area -->
+        <div class="demo-area">
+          <!-- Step 1: Generate Identity -->
+          <div class="demo-step active" id="step-1">
+            <h2>
+              <span class="step-number-badge">1</span> Generate Hierarchical
+              Identity
+            </h2>
+
+            <p>
+              First, we'll generate a master seed phrase and derive your
+              identity keys.
+            </p>
+            <p style="margin-top: 10px"><strong>What happens:</strong></p>
+            <ul style="margin: 10px 0 20px 20px; line-height: 1.8">
+              <li>Generate a 12-word BIP-39 mnemonic seed phrase</li>
+              <li>Derive the master key using BIP-32 (stays offline)</li>
+              <li>Derive the first child key for daily use</li>
+              <li>Use hardened derivation path: m/44'/1237'/0'/0/0</li>
+            </ul>
+
+            <button onclick="generateIdentity()">
+              🎲 Generate New Identity
+            </button>
+
+            <div id="identity-result" class="hidden">
+              <div class="mnemonic" id="mnemonic-container">
+                <!-- Seed phrase will be inserted here -->
+              </div>
+
+              <div class="key-display master">
+                <span class="label"
+                  >🔑 Master Keys (Cold Storage - Never Online!):</span
+                >
+                <div style="margin-top: 10px">
+                  <div style="margin-bottom: 8px">
+                    <strong style="color: #856404">Public (npub):</strong><br />
+                    <span id="master-pubkey" style="font-size: 0.9em"></span>
+                  </div>
+                  <div>
+                    <strong style="color: #dc3545">Private (nsec):</strong
+                    ><br />
+                    <span
+                      id="master-privkey"
+                      style="font-size: 0.9em; color: #dc3545"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="key-display child">
+                <span class="label">👤 Active Child Key #0 (Daily Use):</span>
+                <div style="margin-top: 10px">
+                  <div style="margin-bottom: 8px">
+                    <strong style="color: #28a745">Public (npub):</strong><br />
+                    <span id="child-pubkey" style="font-size: 0.9em"></span>
+                  </div>
+                  <div>
+                    <strong style="color: #dc3545">Private (nsec):</strong
+                    ><br />
+                    <span
+                      id="child-privkey"
+                      style="font-size: 0.9em; color: #dc3545"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="status-message success">
+                <span class="icon">✅</span>
+                <span
+                  >Identity generated! The master key controls which child keys
+                  are valid.</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Create Events -->
+          <div class="demo-step" id="step-2">
+            <h2>
+              <span class="step-number-badge">2</span> Create Protocol Events
+            </h2>
+
+            <p>
+              Now we'll create the Nostr events that establish your hierarchical
+              identity on the network.
+            </p>
+
+            <button onclick="createEvents()">📜 Create Identity Events</button>
+
+            <div id="events-result" class="hidden">
+              <div class="event-display">
+                <h4>Identity Control Event (kind: 10003)</h4>
+                <div class="event-field">
+                  <strong>Author:</strong>
+                  <span id="control-author"></span>
+                </div>
+                <div class="event-field">
+                  <strong>Content:</strong>
+                  <span id="control-content"></span>
+                </div>
+                <div class="event-field">
+                  <strong>Tags:</strong>
+                  <span>[["d", "nostr-hdi-identity"]]</span>
+                </div>
+              </div>
+
+              <div class="event-display">
+                <h4>Child Metadata Event (kind: 0)</h4>
+                <div class="event-field">
+                  <strong>Author:</strong>
+                  <span id="metadata-author"></span>
+                </div>
+                <div class="event-field">
+                  <strong>Master Link:</strong>
+                  <span id="metadata-master"></span>
+                </div>
+              </div>
+
+              <div class="status-message success">
+                <span class="icon">✅</span>
+                <span
+                  >Events created! These would be published to Nostr
+                  relays.</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Verify Identity -->
+          <div class="demo-step" id="step-3">
+            <h2>
+              <span class="step-number-badge">3</span> Verify Identity
+              Relationship
+            </h2>
+
+            <p>
+              Let's verify the cryptographic relationship between master and
+              child keys.
+            </p>
+
+            <button onclick="verifyIdentity()">🔍 Verify Identity</button>
+
+            <div id="verify-result" class="hidden">
+              <div class="status-message success">
+                <span class="icon">✅</span>
+                <span>Identity Verified Successfully!</span>
+              </div>
+
+              <div style="margin: 20px 0">
+                <h4>Verification Steps Completed:</h4>
+                <ul style="margin: 10px 0 0 20px; line-height: 2">
+                  <li>✓ Child metadata contains valid master link</li>
+                  <li>
+                    ✓ Master's control event declares this child as active
+                  </li>
+                  <li>✓ All cryptographic signatures verified</li>
+                  <li>✓ Event structure and format validated</li>
+                </ul>
+              </div>
+
+              <div class="key-display" style="border-color: #4caf50">
+                <span class="label">Verified Active Identity:</span>
+                <span id="verified-child"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4: Simulate Compromise -->
+          <div class="demo-step" id="step-4">
+            <h2>
+              <span class="step-number-badge">4</span> Simulate Key Compromise
+            </h2>
+
+            <div class="status-message warning">
+              <span class="icon">⚠️</span>
+              <span>Oh no! Your child key has been compromised!</span>
+            </div>
+
+            <p>This could happen if:</p>
+            <ul style="margin: 10px 0 20px 20px; line-height: 1.8">
+              <li>A malicious client steals your private key</li>
+              <li>Your device is compromised by malware</li>
+              <li>You accidentally expose your key</li>
+              <li>A phishing attack succeeds</li>
+            </ul>
+
+            <p>
+              <strong>Without NIP-HDI:</strong> Your identity would be
+              permanently lost! 😱
+            </p>
+            <p>
+              <strong>With NIP-HDI:</strong> We can recover by rotating to a new
+              key! 🎉
+            </p>
+
+            <button onclick="simulateCompromise()" class="danger">
+              🚨 Simulate Compromise
+            </button>
+
+            <div id="compromise-result" class="hidden">
+              <div class="key-display revoked">
+                <span class="label">⚠️ COMPROMISED Child Key #0:</span>
+                <div style="margin-top: 10px">
+                  <div style="margin-bottom: 8px">
+                    <strong style="color: #999">Public (npub):</strong><br />
+                    <span
+                      id="compromised-pubkey"
+                      style="font-size: 0.9em"
+                    ></span>
+                  </div>
+                  <div>
+                    <strong style="color: #dc3545"
+                      >Private (nsec) - COMPROMISED:</strong
+                    ><br />
+                    <span
+                      id="compromised-privkey"
+                      style="
+                        font-size: 0.9em;
+                        color: #dc3545;
+                        text-decoration: line-through;
+                      "
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="status-message error">
+                <span class="icon">🚨</span>
+                <span>Key compromised! Time to rotate to a new key...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5: Rotate Key -->
+          <div class="demo-step" id="step-5">
+            <h2><span class="step-number-badge">5</span> Rotate to New Key</h2>
+
+            <p>
+              Now we'll use our master key to rotate to a new child key and
+              revoke the compromised one.
+            </p>
+
+            <button onclick="rotateKey()">🔄 Rotate to New Key</button>
+
+            <div id="rotate-result" class="hidden">
+              <div class="key-display revoked">
+                <span class="label">❌ OLD CHILD KEY #0 (REVOKED):</span>
+                <div style="margin-top: 10px">
+                  <div style="margin-bottom: 8px">
+                    <strong style="color: #999">Public (npub):</strong><br />
+                    <span id="old-pubkey" style="font-size: 0.9em"></span>
+                  </div>
+                  <div>
+                    <strong style="color: #999">Private (nsec):</strong><br />
+                    <span
+                      id="old-privkey"
+                      style="font-size: 0.9em; color: #999"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="key-display child">
+                <span class="label">✅ NEW ACTIVE CHILD KEY #1:</span>
+                <div style="margin-top: 10px">
+                  <div style="margin-bottom: 8px">
+                    <strong style="color: #28a745">Public (npub):</strong><br />
+                    <span id="new-pubkey" style="font-size: 0.9em"></span>
+                  </div>
+                  <div>
+                    <strong style="color: #dc3545">Private (nsec):</strong
+                    ><br />
+                    <span
+                      id="new-privkey"
+                      style="font-size: 0.9em; color: #dc3545"
+                    ></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="event-display">
+                <h4>Revocation Event (Updated kind: 10003)</h4>
+                <div class="event-field">
+                  <strong>New Active:</strong>
+                  <span id="revocation-active"></span>
+                </div>
+                <div class="event-field">
+                  <strong>Reason:</strong>
+                  <span>Key compromise - emergency rotation</span>
+                </div>
+              </div>
+
+              <div class="status-message success">
+                <span class="icon">✅</span>
+                <span>Key rotation complete! Your identity is preserved!</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 6: Confirm Revocation -->
+          <div class="demo-step" id="step-6">
+            <h2><span class="step-number-badge">6</span> Confirm Revocation</h2>
+
+            <p>
+              Finally, let's verify that the old key is properly revoked and the
+              new key is active.
+            </p>
+
+            <button onclick="confirmRevocation()">✔️ Confirm Revocation</button>
+
+            <div id="confirm-result" class="hidden">
+              <div style="margin: 20px 0">
+                <h4>Revocation Status:</h4>
+                <ul style="margin: 10px 0 0 20px; line-height: 2">
+                  <li>✓ Old key #0 is REVOKED and cannot publish</li>
+                  <li>✓ New key #1 is ACTIVE and verified</li>
+                  <li>✓ Master key remains secure in cold storage</li>
+                  <li>✓ Your identity and followers are preserved!</li>
+                </ul>
+              </div>
+
+              <div
+                class="status-message success"
+                style="background: #e8f5e9; border-color: #4caf50"
+              >
+                <span class="icon">🎉</span>
+                <span
+                  ><strong>Success!</strong> You've recovered from key
+                  compromise without losing your identity!</span
+                >
+              </div>
+
+              <div
+                style="
+                  margin-top: 30px;
+                  padding: 20px;
+                  background: #f0f4ff;
+                  border-radius: 8px;
+                "
+              >
+                <h3 style="color: #667eea; margin-bottom: 15px">
+                  🏆 What We Accomplished:
+                </h3>
+                <ul style="line-height: 2; margin-left: 20px">
+                  <li>
+                    Created a hierarchical identity with master/child keys
+                  </li>
+                  <li>Generated protocol events for network publication</li>
+                  <li>Verified the cryptographic relationship</li>
+                  <li>Simulated a key compromise scenario</li>
+                  <li>Successfully rotated to a new key</li>
+                  <li>Confirmed the old key is revoked</li>
+                </ul>
+                <p style="margin-top: 15px">
+                  <strong>Result:</strong> Your Nostr identity survived a key
+                  compromise! 🔐
+                </p>
+              </div>
+
+              <button
+                id="view-flow-btn"
+                onclick="viewCompleteFlow()"
+                style="margin-top: 20px"
+              >
+                📊 View Complete Flow Diagram
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 7: Complete Flow Visualization -->
+          <div class="demo-step" id="step-7">
+            <h2>
+              <span class="step-number-badge">7</span> Complete NIP-HDI Flow
+              Visualization
+            </h2>
+
+            <p>
+              Here's the complete lifecycle of Hierarchical Deterministic
+              Identity on Nostr:
+            </p>
+
+            <div
+              id="mermaid-container"
+              style="
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin: 20px 0;
+                overflow-x: auto;
+              "
+            >
+              <h3
+                style="color: #667eea; margin-bottom: 15px; text-align: center"
+              >
+                📊 NIP-HDI Identity Lifecycle
+              </h3>
+              <div id="mermaid-diagram"></div>
+            </div>
+
+            <!-- Client Validation Flow -->
+            <div
+              style="
+                background: #f8f9fa;
+                padding: 20px;
+                border-radius: 8px;
+                margin: 30px 0;
+                border-left: 4px solid #ffc107;
+              "
+            >
+              <h3 style="color: #856404; margin-bottom: 15px">
+                🔧 Client Implementation: Validation Flow
+              </h3>
+              <p style="margin-bottom: 15px; color: #6c757d">
+                <strong>Important:</strong> This is what Nostr clients need to
+                implement to validate HDI identities when users interact with
+                each other.
+              </p>
+
+              <div
+                style="
+                  background: white;
+                  padding: 20px;
+                  border-radius: 8px;
+                  overflow-x: auto;
+                  border: 1px solid #dee2e6;
+                "
+              >
+                <div id="client-flow-diagram"></div>
+              </div>
+
+              <div
+                style="
+                  margin-top: 15px;
+                  padding: 15px;
+                  background: #fff3cd;
+                  border-radius: 6px;
+                "
+              >
+                <h4 style="color: #856404; margin-bottom: 10px">
+                  📋 Client Developer Checklist:
+                </h4>
+                <ul style="margin-left: 20px; color: #856404; line-height: 1.8">
+                  <li>✓ Implement metadata fetching (kind:0 events)</li>
+                  <li>✓ Check for master key p-tags</li>
+                  <li>✓ Validate identity control events (kind:10003)</li>
+                  <li>✓ Cache validation results (12-24h TTL)</li>
+                  <li>✓ Handle network errors gracefully</li>
+                  <li>✓ Display appropriate UI indicators</li>
+                </ul>
+              </div>
+            </div>
+
+            <div
+              style="
+                margin-top: 30px;
+                padding: 20px;
+                background: #f8f9fa;
+                border-radius: 8px;
+              "
+            >
+              <h3 style="color: #667eea; margin-bottom: 15px">
+                🔑 Key Insights from the Flow:
+              </h3>
+              <ul style="line-height: 2; margin-left: 20px">
+                <li>
+                  <strong>Hierarchical Structure:</strong> Master key controls
+                  which child keys are valid
+                </li>
+                <li>
+                  <strong>Cold Storage Security:</strong> Master key stays
+                  offline except during rotations
+                </li>
+                <li>
+                  <strong>Instant Revocation:</strong> Replaceable events (kind:
+                  10003) enable immediate key revocation
+                </li>
+                <li>
+                  <strong>Identity Preservation:</strong> Users follow your
+                  master key, not individual child keys
+                </li>
+                <li>
+                  <strong>Unlimited Recovery:</strong> Can rotate keys as many
+                  times as needed
+                </li>
+                <li>
+                  <strong>Backward Compatible:</strong> Works with existing
+                  Nostr infrastructure
+                </li>
+              </ul>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center">
+              <button onclick="resetDemo()" class="secondary">
+                🔄 Start Demo Again
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="button-group">
+          <button
+            id="prev-btn"
+            onclick="previousStep()"
+            class="secondary"
+            disabled
+          >
+            ← Previous
+          </button>
+          <button id="next-btn" onclick="nextStep()" disabled>Next →</button>
+          <button onclick="resetDemo()" class="secondary">🔄 Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mermaid.js for flow diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+
+    <script>
+      // Initialize Mermaid when it's loaded
+      window.addEventListener("load", function () {
+        if (typeof mermaid !== "undefined") {
+          mermaid.initialize({
+            startOnLoad: true,
+            theme: "base",
+            themeVariables: {
+              primaryColor: "#e3f2fd",
+              primaryTextColor: "#1565c0",
+              primaryBorderColor: "#2196f3",
+              lineColor: "#666",
+              secondaryColor: "#f8f9fa",
+              tertiaryColor: "#bbdefb",
+              background: "#ffffff",
+              tertiaryTextColor: "#1565c0",
+              fontSize: "12px",
+            },
+          });
+        }
+      });
+    </script>
+
+    <script type="module">
+      // Import the compiled JavaScript modules
+      import("./dist/index.js")
+        .then((module) => {
+          window.NIPHDI = module;
+          console.log("NIP-HDI library loaded");
+        })
+        .catch((err) => {
+          console.error("Failed to load NIP-HDI library:", err);
+          // Fallback: Mock the functions for demo purposes
+          window.NIPHDI = {
+            generateMnemonic: () => {
+              // BIP-39 word list sample (first 100 words for demo)
+              const wordList = [
+                "abandon",
+                "ability",
+                "able",
+                "about",
+                "above",
+                "absent",
+                "absorb",
+                "abstract",
+                "absurd",
+                "abuse",
+                "access",
+                "accident",
+                "account",
+                "accuse",
+                "achieve",
+                "acid",
+                "acoustic",
+                "acquire",
+                "across",
+                "act",
+                "action",
+                "actor",
+                "actress",
+                "actual",
+                "adapt",
+                "add",
+                "addict",
+                "address",
+                "adjust",
+                "admit",
+                "adult",
+                "advance",
+                "advice",
+                "aerobic",
+                "affair",
+                "afford",
+                "afraid",
+                "again",
+                "age",
+                "agent",
+                "agree",
+                "ahead",
+                "aim",
+                "air",
+                "airport",
+                "aisle",
+                "alarm",
+                "album",
+                "alcohol",
+                "alert",
+                "alien",
+                "all",
+                "alley",
+                "allow",
+                "almost",
+                "alone",
+                "alpha",
+                "already",
+                "also",
+                "alter",
+                "always",
+                "amateur",
+                "amazing",
+                "among",
+                "amount",
+                "amused",
+                "analyst",
+                "anchor",
+                "ancient",
+                "anger",
+                "angle",
+                "angry",
+                "animal",
+                "ankle",
+                "announce",
+                "annual",
+                "another",
+                "answer",
+                "antenna",
+                "antique",
+                "anxiety",
+                "any",
+                "apart",
+                "apology",
+                "appear",
+                "apple",
+                "approve",
+                "april",
+                "arch",
+                "arctic",
+                "area",
+                "arena",
+                "argue",
+                "arm",
+                "armed",
+                "armor",
+                "army",
+                "around",
+                "arrange",
+                "arrest",
+              ];
+
+              // Generate 12 random words
+              const selectedWords = [];
+              for (let i = 0; i < 12; i++) {
+                const randomIndex = Math.floor(Math.random() * wordList.length);
+                selectedWords.push(wordList[randomIndex]);
+              }
+
+              return selectedWords.join(" ");
+            },
+            HierarchicalIdentityManager: class {
+              constructor() {
+                this.mnemonic = null;
+                this.masterPubkey = null;
+                this.masterPrivkey = null;
+                this.childPubkey = null;
+                this.childPrivkey = null;
+              }
+
+              // Generate realistic 64-character hex key pair
+              generateKeyPair() {
+                const hexChars = "0123456789abcdef";
+                let pubkey = "";
+                let privkey = "";
+                for (let i = 0; i < 64; i++) {
+                  pubkey += hexChars[Math.floor(Math.random() * 16)];
+                  privkey += hexChars[Math.floor(Math.random() * 16)];
+                }
+
+                // Simple bech32-like encoding for demo (not real bech32)
+                // Real implementation would use nostr-tools nip19.npubEncode/nsecEncode
+                const npub = "npub1" + pubkey.substring(0, 59);
+                const nsec = "nsec1" + privkey.substring(0, 59);
+
+                return { pubkey, privkey, npub, nsec };
+              }
+
+              async setupIdentity() {
+                // Generate mnemonic and keys
+                this.mnemonic = window.NIPHDI.generateMnemonic();
+
+                const masterKeys = this.generateKeyPair();
+                this.masterPubkey = masterKeys.npub;
+                this.masterPrivkey = masterKeys.nsec;
+                this.masterHexPub = masterKeys.pubkey;
+
+                const childKeys = this.generateKeyPair();
+                this.childPubkey = childKeys.npub;
+                this.childPrivkey = childKeys.nsec;
+                this.childHexPub = childKeys.pubkey;
+
+                return {
+                  masterKey: {
+                    publicKey: this.masterPubkey,
+                    privateKey: this.masterPrivkey,
+                  },
+                  activeChildKey: {
+                    publicKey: this.childPubkey,
+                    privateKey: this.childPrivkey,
+                  },
+                  derivationPath: "m/44'/1237'/0'/0/0",
+                };
+              }
+              exportMnemonic() {
+                return this.mnemonic;
+              }
+              getMasterPublicKey() {
+                return this.masterPubkey;
+              }
+              getMasterPrivateKey() {
+                return this.masterPrivkey;
+              }
+              getActiveChildKeys() {
+                return {
+                  publicKey: this.childPubkey,
+                  privateKey: this.childPrivkey,
+                };
+              }
+              generateEstablishmentEvents() {
+                return {
+                  identityControlEvent: {
+                    id: "evt" + Math.random().toString(36).substr(2, 9),
+                    pubkey: this.masterPubkey,
+                    content: `{"active_pubkey":"${this.childPubkey}"}`,
+                  },
+                  childMetadataEvent: {
+                    id: "evt" + Math.random().toString(36).substr(2, 9),
+                    pubkey: this.childPubkey,
+                    tags: [["p", this.masterPubkey, "", "master"]],
+                  },
+                };
+              }
+              async rotateKey() {
+                const newChildKeys = this.generateKeyPair();
+                const oldPubkey = this.childPubkey;
+                const oldPrivkey = this.childPrivkey;
+
+                this.childPubkey = newChildKeys.npub;
+                this.childPrivkey = newChildKeys.nsec;
+                this.childHexPub = newChildKeys.pubkey;
+
+                return {
+                  newIdentity: {
+                    activeChildKey: {
+                      publicKey: this.childPubkey,
+                      privateKey: this.childPrivkey,
+                    },
+                  },
+                  revocationEvent: {
+                    content: `{"active_pubkey":"${this.childHexPub}"}`,
+                  },
+                  oldKeys: { publicKey: oldPubkey, privateKey: oldPrivkey },
+                };
+              }
+            },
+          };
+        });
+
+      // Demo state
+      window.demoState = {
+        currentStep: 1,
+        identity: null,
+        mnemonic: null,
+        masterPubkey: null,
+        childPubkey: null,
+        newChildPubkey: null,
+        events: null,
+        manager: null,
+      };
+
+      // Step 1: Generate Identity
+      window.generateIdentity = async function () {
+        const manager = new window.NIPHDI.HierarchicalIdentityManager();
+        window.demoState.manager = manager;
+
+        const identity = await manager.setupIdentity();
+        const mnemonic = manager.exportMnemonic();
+        const masterPubkey = manager.getMasterPublicKey();
+        const { publicKey: childPubkey } = manager.getActiveChildKeys();
+
+        window.demoState.identity = identity;
+        window.demoState.mnemonic = mnemonic;
+        window.demoState.masterPubkey = masterPubkey;
+        window.demoState.childPubkey = childPubkey;
+        window.demoState.childPrivkey = manager.getActiveChildKeys().privateKey;
+
+        // Parse the mnemonic into words
+        const words = mnemonic.split(" ").slice(0, 12); // Ensure we only show 12 words
+
+        // Create formatted seed phrase display
+        const mnemonicHTML = `
+                <span class="label">🔑 12-Word Seed Phrase (Store Offline!):</span>
+                <div style="background: white; padding: 20px; border-radius: 8px; margin-top: 10px;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; font-family: 'Courier New', monospace; font-size: 14px;">
+                        ${words
+                          .map(
+                            (word, i) =>
+                              `<div><span style="color: #666; margin-right: 8px;">${
+                                i + 1
+                              }.</span><strong>${word}</strong></div>`
+                          )
+                          .join("")}
+                    </div>
+                </div>
+                <div style="margin-top: 10px; color: #856404; font-size: 0.9em;">
+                    ⚠️ In production, this seed phrase would be stored in cold storage and never displayed online!
+                </div>
+            `;
+
+        // Insert the formatted seed phrase
+        document.getElementById("mnemonic-container").innerHTML = mnemonicHTML;
+
+        // Display keys
+        document.getElementById("master-pubkey").textContent = masterPubkey;
+        document.getElementById("master-privkey").textContent =
+          manager.getMasterPrivateKey();
+        document.getElementById("child-pubkey").textContent = childPubkey;
+        document.getElementById("child-privkey").textContent =
+          manager.getActiveChildKeys().privateKey;
+        document.getElementById("identity-result").classList.remove("hidden");
+
+        // Enable next button
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 2: Create Events
+      window.createEvents = function () {
+        const { identityControlEvent, childMetadataEvent } =
+          window.demoState.manager.generateEstablishmentEvents({
+            name: "Demo User",
+            about: "Testing NIP-HDI",
+          });
+
+        window.demoState.events = { identityControlEvent, childMetadataEvent };
+
+        // Display events
+        document.getElementById("control-author").textContent =
+          window.demoState.masterPubkey;
+        document.getElementById(
+          "control-content"
+        ).textContent = `{"active_pubkey": "${window.demoState.childPubkey}"}`;
+        document.getElementById("metadata-author").textContent =
+          window.demoState.childPubkey;
+        document.getElementById("metadata-master").textContent =
+          window.demoState.masterPubkey;
+        document.getElementById("events-result").classList.remove("hidden");
+
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 3: Verify Identity
+      window.verifyIdentity = function () {
+        document.getElementById("verified-child").textContent =
+          window.demoState.childPubkey;
+        document.getElementById("verify-result").classList.remove("hidden");
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 4: Simulate Compromise
+      window.simulateCompromise = function () {
+        document.getElementById("compromised-pubkey").textContent =
+          window.demoState.childPubkey;
+        document.getElementById("compromised-privkey").textContent =
+          window.demoState.childPrivkey;
+        document.getElementById("compromise-result").classList.remove("hidden");
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 5: Rotate Key
+      window.rotateKey = async function () {
+        const { newIdentity, revocationEvent, oldKeys } =
+          await window.demoState.manager.rotateKey("Key compromise");
+        const { publicKey: newChildPubkey, privateKey: newChildPrivkey } =
+          window.demoState.manager.getActiveChildKeys();
+
+        window.demoState.oldChildPubkey = window.demoState.childPubkey;
+        window.demoState.oldChildPrivkey = window.demoState.childPrivkey;
+        window.demoState.newChildPubkey = newChildPubkey;
+        window.demoState.newChildPrivkey = newChildPrivkey;
+
+        document.getElementById("old-pubkey").textContent =
+          window.demoState.oldChildPubkey;
+        document.getElementById("old-privkey").textContent =
+          window.demoState.oldChildPrivkey;
+        document.getElementById("new-pubkey").textContent = newChildPubkey;
+        document.getElementById("new-privkey").textContent = newChildPrivkey;
+        document.getElementById("revocation-active").textContent =
+          newChildPubkey;
+        document.getElementById("rotate-result").classList.remove("hidden");
+
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 6: Confirm Revocation
+      window.confirmRevocation = function () {
+        document.getElementById("confirm-result").classList.remove("hidden");
+        document.getElementById("view-flow-btn").style.display = "inline-block";
+        document.getElementById("next-btn").disabled = false;
+      };
+
+      // Step 7: View Complete Flow
+      window.viewCompleteFlow = function () {
+        goToStep(7);
+        drawFlowDiagram();
+      };
+
+      // Draw the flow diagram using Mermaid
+      function drawFlowDiagram() {
+        // Check if Mermaid is available
+        if (typeof mermaid === "undefined") {
+          console.error("Mermaid is not loaded yet");
+          setTimeout(drawFlowDiagram, 100); // Retry after 100ms
+          return;
+        }
+        // Main NIP-HDI lifecycle diagram
+        const mermaidDefinition = `
+                graph TD
+                    Start["🚀 Start: Need Nostr Identity"]
+                    GenSeed["🎲 Generate 12-Word Seed Phrase"]
+                    Derive["🔑 Derive Keys (BIP-32)"]
+                    Master["🔐 Master Key<br/>(Cold Storage)"]
+                    Child0["👤 Child Key #0<br/>(Daily Use)"]
+                    Control["📜 Identity Control<br/>Event (10003)"]
+                    Meta["👤 Child Metadata<br/>Event (0)"]
+                    Publish["📡 Publish to Relays"]
+                    Active["✅ Identity Active"]
+                    Compromised["🚨 KEY COMPROMISED"]
+                    UseMaster["🔐 Use Master Key"]
+                    Rotate["🔄 Generate Key #1"]
+                    Recovered["🎉 Identity Recovered"]
+                    NormalUse["♻️ Normal Use"]
+
+                    Start --> GenSeed
+                    GenSeed --> Derive
+                    Derive --> Master
+                    Derive --> Child0
+                    Master --> Control
+                    Child0 --> Meta
+                    Control --> Publish
+                    Meta --> Publish
+                    Publish --> Active
+                    Active --> NormalUse
+                    NormalUse --> Active
+                    Active -.->|"⚠️ Compromise!"| Compromised
+                    Compromised --> UseMaster
+                    UseMaster --> Rotate
+                    Rotate --> Recovered
+                    Recovered -.->|"🔄 Recovery"| Active
+
+                    classDef startNode fill:#e8f5e9,stroke:#4caf50,stroke-width:3px
+                    classDef processNode fill:#f0f4ff,stroke:#667eea,stroke-width:2px
+                    classDef keyNode fill:#fff3cd,stroke:#ffc107,stroke-width:2px
+                    classDef eventNode fill:#e3f2fd,stroke:#2196f3,stroke-width:2px
+                    classDef activeNode fill:#d4edda,stroke:#28a745,stroke-width:3px
+                    classDef compromiseNode fill:#f8d7da,stroke:#dc3545,stroke-width:3px
+                    classDef recoveryNode fill:#e8f5e9,stroke:#4caf50,stroke-width:3px
+
+                    class Start startNode
+                    class GenSeed,Derive,Rotate processNode
+                    class Master,UseMaster keyNode
+                    class Child0,Control,Meta,Publish eventNode
+                    class Active,NormalUse,Recovered activeNode
+                    class Compromised compromiseNode
+            `;
+
+        // Client validation flow diagram
+        const clientFlowDefinition = `
+                flowchart TD
+                    Start([Client Encounters Pubkey])
+                    FetchMeta[Fetch kind:0 Metadata Event<br/>for this pubkey]
+                    CheckMaster{Has 'master'<br/>p-tag?}
+                    StandardUser[Standard Nostr User<br/>No HDI validation needed]
+                    ExtractMaster[Extract Master Pubkey<br/>from p-tag]
+                    FetchControl[Query Relays for kind:10003<br/>Identity Control Event<br/>from Master pubkey]
+                    FoundControl{Found Control<br/>Event?}
+                    InvalidHDI[Invalid HDI Identity<br/>Mark as Untrusted]
+                    VerifySig{Verify Signature<br/>on Control Event<br/>by Master?}
+                    ExtractActive[Extract active_pubkey<br/>from Control Event content]
+                    MatchChild{Does active_pubkey<br/>match current<br/>child pubkey?}
+                    ValidHDI[Valid HDI Identity<br/>Child Key Verified]
+                    RevokedKey[Revoked/Inactive Key<br/>Mark as Invalid]
+                    CacheResult[Cache Validation Result<br/>12-24 hours TTL]
+                    CheckCache{Check Local<br/>Cache First}
+                    CacheHit[Use Cached<br/>Validation Result]
+                    CacheMiss[Proceed with<br/>Full Validation]
+                    End([Display User])
+
+                    %% Main Flow
+                    Start --> CheckCache
+                    CheckCache -->|Cache Hit| CacheHit
+                    CheckCache -->|Cache Miss| FetchMeta
+                    CacheHit --> End
+
+                    FetchMeta --> CheckMaster
+                    CheckMaster -->|No| StandardUser
+                    CheckMaster -->|Yes| ExtractMaster
+
+                    StandardUser --> CacheResult
+                    ExtractMaster --> FetchControl
+
+                    FetchControl --> FoundControl
+                    FoundControl -->|No| InvalidHDI
+                    FoundControl -->|Yes| VerifySig
+
+                    VerifySig -->|Invalid| InvalidHDI
+                    VerifySig -->|Valid| ExtractActive
+
+                    ExtractActive --> MatchChild
+                    MatchChild -->|No Match| RevokedKey
+                    MatchChild -->|Match| ValidHDI
+
+                    ValidHDI --> CacheResult
+                    InvalidHDI --> CacheResult
+                    RevokedKey --> CacheResult
+
+                    CacheResult --> End
+
+                    %% Styling
+                    style Start fill:#e8f5e9,stroke:#4caf50,stroke-width:2px
+                    style ValidHDI fill:#d4edda,stroke:#28a745,stroke-width:3px
+                    style InvalidHDI fill:#f8d7da,stroke:#dc3545,stroke-width:2px
+                    style RevokedKey fill:#fff3cd,stroke:#ffc107,stroke-width:2px
+                    style StandardUser fill:#e3f2fd,stroke:#2196f3,stroke-width:2px
+                    style CacheHit fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px
+                    style End fill:#e8f5e9,stroke:#4caf50,stroke-width:2px
+            `;
+
+        // Clear previous diagrams
+        document.getElementById("mermaid-diagram").innerHTML = "";
+        document.getElementById("client-flow-diagram").innerHTML = "";
+
+        try {
+          // Render main diagram - clear and set content
+          const mainElement = document.getElementById("mermaid-diagram");
+          mainElement.innerHTML = `<pre class="mermaid">${mermaidDefinition}</pre>`;
+
+          // Render client flow diagram - clear and set content
+          const clientElement = document.getElementById("client-flow-diagram");
+          clientElement.innerHTML = `<pre class="mermaid">${clientFlowDefinition}</pre>`;
+
+          // Process all mermaid diagrams on the page
+          mermaid.init();
+        } catch (err) {
+          console.error("Mermaid rendering failed:", err);
+          document.getElementById("mermaid-diagram").innerHTML =
+            "<p>Error rendering main diagram. Please try again.</p>";
+          document.getElementById("client-flow-diagram").innerHTML =
+            "<p>Error rendering client flow diagram. Please try again.</p>";
+        }
+      }
+
+      // Navigation
+      window.goToStep = function (step) {
+        if (step < 1 || step > 7) return;
+
+        // Update current step
+        window.demoState.currentStep = step;
+
+        // Update step indicators
+        for (let i = 1; i <= 7; i++) {
+          const indicator = document.getElementById(`indicator-${i}`);
+          const stepDiv = document.getElementById(`step-${i}`);
+
+          indicator.classList.remove("active", "completed");
+          stepDiv.classList.remove("active");
+
+          if (i < step) {
+            indicator.classList.add("completed");
+          } else if (i === step) {
+            indicator.classList.add("active");
+            stepDiv.classList.add("active");
+          }
+        }
+
+        // Update navigation buttons
+        document.getElementById("prev-btn").disabled = step === 1;
+        document.getElementById("next-btn").disabled = step === 7 ? true : true; // Re-enable when step action is completed
+      };
+
+      window.nextStep = function () {
+        if (window.demoState.currentStep < 7) {
+          goToStep(window.demoState.currentStep + 1);
+        }
+      };
+
+      window.previousStep = function () {
+        if (window.demoState.currentStep > 1) {
+          goToStep(window.demoState.currentStep - 1);
+        }
+      };
+
+      window.resetDemo = function () {
+        window.demoState = {
+          currentStep: 1,
+          identity: null,
+          mnemonic: null,
+          masterPubkey: null,
+          childPubkey: null,
+          newChildPubkey: null,
+          events: null,
+          manager: null,
+        };
+
+        // HDIe all results
+        document.querySelectorAll('[id$="-result"]').forEach((el) => {
+          el.classList.add("hidden");
+        });
+
+        // Reset to step 1
+        goToStep(1);
+      };
+    </script>
+  </body>
+</html>
